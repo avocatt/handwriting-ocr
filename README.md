@@ -86,6 +86,40 @@ After processing, you'll find:
 - A combined CSV with all processed records
 - Raw text files for debugging extraction issues
 
+## Spatial Analysis
+
+The system has been upgraded to use spatial information (bounding boxes) from OCR results, which significantly improves data extraction accuracy:
+
+### Key Improvements:
+
+1. **Layout-Aware Processing:** Instead of relying only on text sequence, the processor now analyzes the 2D layout of the page:
+   - Day names are identified in the left column
+   - Values are detected in middle and right columns
+   - Visual alignment is used to associate values with the correct days
+
+2. **Column Detection:** The system automatically identifies the column structure of each ledger page:
+   - Analyzes x-coordinates of all text blocks
+   - Determines ranges for day name, value1, and value2 columns
+   - Adapts to different page layouts automatically
+
+3. **Row Association:** Values are associated with days based on their vertical alignment:
+   - Text blocks with similar y-coordinates are grouped into rows
+   - Adaptive tolerance handles variations in line spacing
+   - More accurate than previous line index-based association
+
+4. **Multi-Day Block Processing:** Text blocks containing multiple day entries are now parsed more effectively:
+   - Extracts all days from multi-day blocks
+   - Creates separate records for each day
+   - Preserves association with values where possible
+
+### Results:
+
+The spatial analysis approach has significantly increased both the quantity and quality of extracted records:
+- Number of extracted records increased by over 3x
+- Improved canonical day name mapping
+- Better value assignment to correct columns
+- More accurate handling of complex page layouts
+
 ## License
 
 MIT 

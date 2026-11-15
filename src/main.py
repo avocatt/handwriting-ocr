@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 import glob
 import pandas as pd
 from datetime import datetime
+import logging
 
 # Import our custom modules
 from utils.vision_api import VisionAPIClient
@@ -34,19 +35,24 @@ def process_single_image(image_path, output_dir, vision_client, data_processor):
 
     # Extract text using Google Vision API (document mode for notebooks)
     try:
-        extracted_text = vision_client.detect_document(image_path)
+        # Get document blocks with bounding boxes
+        document_blocks = vision_client.detect_document(image_path)
 
-        # Convert block results to full text
-        full_text = "\n".join([block["text"] for block in extracted_text])
-
-        # Process and structure the data
-        processed_data = data_processor.process_raw_text(
-            full_text, output_file)
+        # Process and structure the data using document blocks directly
+        processed_data = data_processor.process_document_blocks(
+            document_blocks, output_file)
 
         # Save raw text for debugging
         raw_text_file = os.path.join(output_dir, f"{filename}_raw_text.txt")
-        with open(raw_text_file, "w") as f:
-            f.write(full_text)
+        # Reconstruct full_text from blocks for the raw text file, if needed, or store block structure
+        full_text_for_raw_file = "\n".join(
+            [block["text"] for block in document_blocks])
+        with open(raw_text_file, "w", encoding="utf-8") as f:
+            f.write(full_text_for_raw_file)
+            # Optionally, could save the json of document_blocks for deeper debugging
+            # import json
+            # with open(os.path.join(output_dir, f"{filename}_blocks.json"), "w") as jf:
+            #    json.dump(document_blocks, jf, indent=2)
 
         return processed_data
 
@@ -71,7 +77,7 @@ def process_directory(input_dir, output_dir):
     data_processor = NotebookDataProcessor()
 
     # Get all image files
-    image_extensions = ["jpg", "jpeg", "png"]
+    image_extensions = ["jpg", "JPG", "jpeg", "JPEG", "png", "PNG"]
     image_files = []
     for ext in image_extensions:
         image_files.extend(glob.glob(os.path.join(input_dir, f"*.{ext}")))
